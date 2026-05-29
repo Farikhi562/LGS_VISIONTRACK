@@ -1,0 +1,82 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --accent: #00e5c3;
+  --accent-dim: rgba(0, 229, 195, 0.12);
+  --navy-950: #060b18;
+  --navy-900: #0a1020;
+  --navy-800: #0f1a2e;
+  --navy-700: #162240;
+  --border: rgba(0, 229, 195, 0.15);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  background-color: var(--navy-950);
+  color: #e2e8f0;
+}
+
+/* Scrollbar custom */
+::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+::-webkit-scrollbar-track {
+  background: var(--navy-900);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 2px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--accent);
+}
+
+/* Subtle scan-line texture on backgrounds */
+.scanline::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0, 229, 195, 0.015) 2px,
+    rgba(0, 229, 195, 0.015) 4px
+  );
+  pointer-events: none;
+}
+
+/* Glow effect for accent elements */
+.accent-glow {
+  box-shadow: 0 0 20px rgba(0, 229, 195, 0.2), 0 0 40px rgba(0, 229, 195, 0.05);
+}
+
+/* Card style reusable */
+.card {
+  background: var(--navy-900);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+/* Animate pulse for processing */
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+.blink {
+  animation: blink 1.5s ease-in-out infinite;
+}
+
+/* Gradient text */
+.gradient-text {
+  background: linear-gradient(135deg, #00e5c3, #3b82f6);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
