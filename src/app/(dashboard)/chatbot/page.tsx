@@ -1,102 +1,160 @@
 "use client";
 
 import Header from "@/components/Header";
-import { dummyChatHistory, type ChatMessage as ChatMessageType } from "@/data/dummy";
+import {
+  dummyChatHistory,
+  type ChatMessage as ChatMessageType,
+} from "@/data/dummy";
 import { Bot, Send, Sparkles, User } from "lucide-react";
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 
-function ChatMessageBubble({ message }: { message: ChatMessageType }) {
-  const isUser = message.role === "user";
-  const time = new Date(message.timestamp).toLocaleTimeString("id-ID", {
+const SUGGESTED_QUESTIONS = [
+  "Ringkas hasil deteksi hari ini.",
+  "Objek apa yang paling sering terdeteksi?",
+  "Apakah ada anomali dari laporan terakhir?",
+];
+
+function createMessageId() {
+  if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
+    return crypto.randomUUID();
+  }
+
+  return `msg-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+}
+
+function formatMessageTime(timestamp: string) {
+  return new Date(timestamp).toLocaleTimeString("id-ID", {
     hour: "2-digit",
     minute: "2-digit",
   });
+}
+
+function ChatMessageBubble({ message }: { message: ChatMessageType }) {
+  const isUser = message.role === "user";
 
   return (
-    <div className={`flex gap-3 ${isUser ? "justify-end" : "justify-start"}`}>
-      {!isUser && (
-        <div className="w-8 h-8 rounded-lg bg-[var(--accent-dim)] border border-[var(--border)] flex items-center justify-center flex-shrink-0">
-          <Bot size={15} className="text-[var(--accent)]" />
-        </div>
-      )}
-
+    <div className={`flex w-full ${isUser ? "justify-end" : "justify-start"}`}>
       <div
-        className={`max-w-[78%] rounded-xl border px-4 py-3 ${
-          isUser
-            ? "bg-[var(--accent)] text-[var(--navy-950)] border-[var(--accent)]"
-            : "bg-[var(--navy-900)] text-slate-300 border-[var(--border)]"
+        className={`flex max-w-[82%] gap-3 ${
+          isUser ? "flex-row-reverse" : "flex-row"
         }`}
       >
-        <div className="flex items-center gap-2 mb-1">
-          <span
-            className={`text-[10px] font-mono uppercase tracking-wider ${
-              isUser ? "text-[var(--navy-950)]/70" : "text-[var(--accent)]"
-            }`}
-          >
-            {isUser ? "Fauzan" : "VisionBot"}
-          </span>
-          <span
-            className={`text-[10px] font-mono ${
-              isUser ? "text-[var(--navy-950)]/60" : "text-slate-600"
-            }`}
-          >
-            {time}
-          </span>
+        <div
+          className={`mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border ${
+            isUser
+              ? "border-[var(--accent)] bg-[var(--accent-dim)] text-[var(--accent)]"
+              : "border-[var(--border)] bg-[var(--navy-800)] text-slate-400"
+          }`}
+        >
+          {isUser ? <User size={15} /> : <Bot size={15} />}
         </div>
-        <p className="text-sm leading-relaxed font-sans whitespace-pre-wrap">
-          {message.content}
-        </p>
-      </div>
 
-      {isUser && (
-        <div className="w-8 h-8 rounded-lg bg-[var(--navy-800)] border border-[var(--border)] flex items-center justify-center flex-shrink-0">
-          <User size={15} className="text-slate-400" />
+        <div className={isUser ? "text-right" : "text-left"}>
+          <div
+            className={`rounded-xl border px-4 py-3 ${
+              isUser
+                ? "border-[var(--accent)] bg-[var(--accent-dim)] text-white"
+                : "border-[var(--border)] bg-[var(--navy-900)] text-slate-300"
+            }`}
+          >
+            <p className="whitespace-pre-wrap text-sm leading-relaxed font-mono">
+              {message.content}
+            </p>
+          </div>
+
+          <p className="mt-1 text-[10px] text-slate-600 font-mono">
+            {isUser ? "You" : "VisionBot"} ·{" "}
+            {formatMessageTime(message.timestamp)}
+          </p>
         </div>
-      )}
+      </div>
+    </div>
+  );
+}
+
+function TypingIndicator() {
+  return (
+    <div className="flex justify-start">
+      <div className="flex max-w-[82%] gap-3">
+        <div className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--navy-800)] text-slate-400">
+          <Bot size={15} />
+        </div>
+
+        <div>
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--navy-900)] px-4 py-3">
+            <div className="flex items-center gap-2">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[var(--accent)]" />
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[var(--accent)] [animation-delay:150ms]" />
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[var(--accent)] [animation-delay:300ms]" />
+              <span className="ml-2 text-xs text-slate-500 font-mono">
+                VisionBot is typing...
+              </span>
+            </div>
+          </div>
+
+          <p className="mt-1 text-[10px] text-slate-600 font-mono">
+            Assistant
+          </p>
+        </div>
+      </div>
     </div>
   );
 }
 
 export default function ChatbotPage() {
-  const [messages, setMessages] = useState<ChatMessageType[]>(dummyChatHistory);
+  const [messages, setMessages] =
+    useState<ChatMessageType[]>(dummyChatHistory);
   const [inputValue, setInputValue] = useState("");
-  const [isReplying, setIsReplying] = useState(false);
+  const [isTyping, setIsTyping] = useState(false);
+
   const bottomRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, isReplying]);
+    bottomRef.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "end",
+    });
+  }, [messages, isTyping]);
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  function sendMessage(content: string) {
+    const trimmedContent = content.trim();
 
-    const trimmedInput = inputValue.trim();
-    if (!trimmedInput || isReplying) return;
+    if (!trimmedContent || isTyping) {
+      return;
+    }
 
     const userMessage: ChatMessageType = {
-      id: crypto.randomUUID(),
+      id: createMessageId(),
       role: "user",
-      content: trimmedInput,
+      content: trimmedContent,
       timestamp: new Date().toISOString(),
     };
 
     setMessages((currentMessages) => [...currentMessages, userMessage]);
     setInputValue("");
-    setIsReplying(true);
+    setIsTyping(true);
 
     window.setTimeout(() => {
       const assistantMessage: ChatMessageType = {
-        id: crypto.randomUUID(),
+        id: createMessageId(),
         role: "assistant",
         content:
-          "Saya sudah menerima pertanyaan Anda. Untuk versi awal ini, respons masih dummy. Nanti respons akan dihubungkan ke data laporan dan pipeline AI LGS VisionTrack.",
+          "Saya sudah menerima pertanyaan Anda. Untuk saat ini VisionBot masih menggunakan respons dummy sebelum integrasi AI diaktifkan oleh tim AI/ML.",
         timestamp: new Date().toISOString(),
       };
 
-      setMessages((currentMessages) => [...currentMessages, assistantMessage]);
-      setIsReplying(false);
-    }, 800);
-  };
+      setMessages((currentMessages) => [
+        ...currentMessages,
+        assistantMessage,
+      ]);
+      setIsTyping(false);
+    }, 2000);
+  }
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    sendMessage(inputValue);
+  }
 
   return (
     <div className="flex flex-col flex-1">
@@ -105,71 +163,103 @@ export default function ChatbotPage() {
         subtitle="Asisten AI untuk membaca laporan deteksi"
       />
 
-      <main className="flex-1 p-6 min-h-0">
-        <section className="card h-[calc(100vh-104px)] flex flex-col overflow-hidden">
-          <div className="border-b border-[var(--border)] p-4 flex items-center justify-between gap-4">
+      <main className="flex-1 p-6">
+        <section className="card flex h-[calc(100vh-7rem)] flex-col overflow-hidden">
+          <div className="border-b border-[var(--border)] p-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[var(--accent-dim)] border border-[var(--accent)] flex items-center justify-center accent-glow">
-                <Bot size={20} className="text-[var(--accent)]" />
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--accent)] bg-[var(--accent-dim)] accent-glow">
+                <Bot size={22} className="text-[var(--accent)]" />
               </div>
+
               <div>
-                <h2 className="text-sm font-bold text-white font-sans">
-                  VisionBot Assistant
-                </h2>
-                <p className="text-xs text-slate-500 font-mono">
-                  Dummy mode · belum terhubung ke API AI
+                <div className="flex items-center gap-2">
+                  <h2 className="text-base font-bold text-white font-sans">
+                    VisionBot Assistant
+                  </h2>
+
+                  <span className="rounded-full border border-[var(--accent)] bg-[var(--accent-dim)] px-2 py-0.5 text-[10px] font-mono uppercase tracking-wider text-[var(--accent)]">
+                    Dummy Mode
+                  </span>
+                </div>
+
+                <p className="mt-1 text-xs text-slate-500 font-mono">
+                  Tanya ringkasan laporan, hasil deteksi, atau insight data
+                  VisionTrack.
                 </p>
               </div>
             </div>
-
-            <div className="hidden md:flex items-center gap-2 rounded-md bg-[var(--accent-dim)] border border-[var(--border)] px-3 py-1.5">
-              <Sparkles size={12} className="text-[var(--accent)]" />
-              <span className="text-[10px] text-[var(--accent)] font-mono uppercase tracking-wider">
-                Beta UI
-              </span>
-            </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-[var(--navy-950)]/45 scanline">
+          <div className="flex-1 space-y-4 overflow-y-auto p-4">
+            <div className="rounded-lg border border-dashed border-[var(--border)] bg-[var(--navy-800)]/40 p-3">
+              <div className="mb-1 flex items-center gap-2">
+                <Sparkles size={13} className="text-[var(--accent)]" />
+                <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--accent)]">
+                  Suggested Questions
+                </span>
+              </div>
+
+              <p className="mb-3 text-xs leading-relaxed text-slate-500 font-mono">
+                Pilih salah satu pertanyaan cepat di bawah ini atau ketik
+                pertanyaan manual.
+              </p>
+
+              <div className="flex flex-wrap gap-2">
+                {SUGGESTED_QUESTIONS.map((question) => (
+                  <button
+                    key={question}
+                    type="button"
+                    disabled={isTyping}
+                    onClick={() => sendMessage(question)}
+                    className="rounded-full border border-[var(--border)] bg-[var(--navy-900)] px-3 py-1.5 text-xs text-slate-400 transition-all hover:border-[var(--accent)] hover:text-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-50 font-mono"
+                  >
+                    {question}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             {messages.map((message) => (
               <ChatMessageBubble key={message.id} message={message} />
             ))}
 
-            {isReplying && (
-              <div className="flex gap-3 justify-start">
-                <div className="w-8 h-8 rounded-lg bg-[var(--accent-dim)] border border-[var(--border)] flex items-center justify-center flex-shrink-0">
-                  <Bot size={15} className="text-[var(--accent)]" />
-                </div>
-                <div className="rounded-xl border border-[var(--border)] bg-[var(--navy-900)] px-4 py-3">
-                  <p className="text-xs text-slate-500 font-mono blink">
-                    VisionBot sedang mengetik...
-                  </p>
-                </div>
-              </div>
-            )}
+            {isTyping && <TypingIndicator />}
 
             <div ref={bottomRef} />
           </div>
 
           <form
             onSubmit={handleSubmit}
-            className="border-t border-[var(--border)] p-4 flex gap-3 bg-[var(--navy-900)]"
+            className="border-t border-[var(--border)] bg-[var(--navy-950)]/70 p-4"
           >
-            <input
-              value={inputValue}
-              onChange={(event) => setInputValue(event.target.value)}
-              placeholder="Tanyakan sesuatu tentang laporan deteksi..."
-              className="flex-1 rounded-lg border border-[var(--border)] bg-[var(--navy-950)] px-4 py-3 text-sm text-white font-sans outline-none placeholder:text-slate-600 focus:border-[var(--accent)] transition-all"
-            />
+            <div className="flex items-end gap-3">
+              <div className="flex-1">
+                <label
+                  htmlFor="chat-input"
+                  className="mb-2 block text-[10px] font-mono uppercase tracking-wider text-slate-600"
+                >
+                  Message
+                </label>
 
-            <button
-              type="submit"
-              disabled={!inputValue.trim() || isReplying}
-              className="inline-flex items-center gap-2 rounded-lg bg-[var(--accent)] px-4 py-3 text-sm font-bold text-[var(--navy-950)] font-sans hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40 transition-all"
-            >
-              <Send size={16} />
-              <span className="hidden sm:inline">Kirim</span>
-            </button>
+                <textarea
+                  id="chat-input"
+                  value={inputValue}
+                  onChange={(event) => setInputValue(event.target.value)}
+                  placeholder="Contoh: Ringkas hasil deteksi hari ini..."
+                  rows={2}
+                  className="w-full resize-none rounded-lg border border-[var(--border)] bg-[var(--navy-900)] px-3 py-2 text-sm text-white outline-none font-mono placeholder:text-slate-600 focus:border-[var(--accent)]"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={!inputValue.trim() || isTyping}
+                className="flex h-[42px] items-center gap-2 rounded-lg border border-[var(--accent)] bg-[var(--accent-dim)] px-4 text-xs font-mono font-semibold text-[var(--accent)] transition-all hover:bg-[var(--accent)] hover:text-[var(--navy-950)] disabled:cursor-not-allowed disabled:border-[var(--border)] disabled:bg-[var(--navy-800)] disabled:text-slate-600"
+              >
+                <Send size={14} />
+                Kirim
+              </button>
+            </div>
           </form>
         </section>
       </main>
